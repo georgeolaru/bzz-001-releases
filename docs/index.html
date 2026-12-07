@@ -64,7 +64,10 @@
     <p>Brings the TV back to the firmware we publish. From then on it takes our updates by itself again.</p>
     <ol>
       <li>Connect the TV to this computer with a USB-C cable that carries data (not a charge-only cable).</li>
-      <li>Press <strong>Install</strong>, choose the port named <em>USB JTAG/serial debug unit</em>, and confirm.</li>
+      <li>Press <strong>Install</strong>, choose the port named <em>USB JTAG/serial debug unit</em>, then
+        <strong>Install BZZ-001 firmware</strong>.</li>
+      <li>At <em>Erase device</em>, leave the box unticked and press <strong>Next</strong>, then
+        <strong>Install</strong>.</li>
       <li>Wait about a minute. The TV restarts with the new firmware.</li>
     </ol>
     <div class="row">
@@ -91,6 +94,7 @@
         <span slot="not-allowed"></span>
       </esp-web-install-button>
     </div>
+    <p class="muted">The installer then asks the same questions as above: leave <em>Erase device</em> unticked.</p>
     <p class="status" id="own-status" role="status"></p>
     <dl id="own-facts" hidden></dl>
   </section>
@@ -111,7 +115,9 @@
       <p class="muted">The official firmware: the bootloader at <code>0x0</code>, the partition table at
         <code>0x8000</code>, the app at <code>0x10000</code> and an empty update record at <code>0x610000</code>, so the
         TV starts that app. Your own app file: the app at <code>0x10000</code> and the empty update record. A
-        whole-flash image: from <code>0x0</code>, as it is. Nothing is erased beyond that; the card isn't touched.</p>
+        whole-flash image: from <code>0x0</code>, as it is. Nothing else is erased, unless you tick <em>Erase device</em>:
+        that clears the TV's whole internal memory first (the radio's calibration, which it measures again). Rarely
+        needed. The card is never touched either way.</p>
     </details>
   </section>
 
@@ -191,7 +197,7 @@
     const manifest = {
       name: what.project || file.name,
       version: what.version || "",
-      new_install_prompt_erase: false,
+      new_install_prompt_erase: true, // ESP Web Tools: false would erase the whole flash without asking
       new_install_improv_wait_time: 0,
       builds: [{ chipFamily: "ESP32-S3", parts }],
     };
