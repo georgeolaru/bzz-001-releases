@@ -2,6 +2,9 @@
 
 Signed firmware images for BZZ-001, a small screen for young children, and the update list the device reads.
 
+**Install from the browser:** <https://georgeolaru.github.io/bzz-001-releases/>. Over USB-C, from Chrome or Edge
+on a computer: the official firmware, or a file of your own.
+
 Each [release](../../releases) carries two files:
 
 - `petru_tv-r<n>.bin`: the app image, signed with RSA-3072 (ESP-IDF secure boot v2 signature format).
@@ -27,7 +30,12 @@ espsecure verify-signature --version 2 --keyfile keys/bzz-001-release.pub.pem pe
 
 ## Your own firmware
 
-Nothing is locked: a device flashed over USB runs any image, and from then on trusts the key that image is
-signed with. A device running your own build takes updates only from you.
+Nothing is locked: no secure boot, no flash encryption, no eFuse burned. A device flashed over USB runs any
+image, and from then on trusts the key that image is signed with: a device running your own build takes updates
+only from you. To go back, install the official firmware from the
+[install page](https://georgeolaru.github.io/bzz-001-releases/); the device trusts our key again.
+
+The install page is in [`docs/`](docs): ESP Web Tools 10.5.2 (Apache-2.0, unchanged, in `docs/vendor/`) and
+one copy of each release in `docs/firmware/`, written by the release tool.
 
 The firmware is licensed GPL-3.0.
