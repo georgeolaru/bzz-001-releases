@@ -15,6 +15,9 @@ A device built as a release looks once a day, while it charges with its screen d
 It keeps a newer image only if it is signed by a key it trusts, restarts into it on trial, and goes back to its
 previous firmware if the new one does not work.
 
+What a device sends while it checks (your home's IP address to GitHub and to time servers; no device ID, nothing
+about what is watched): [PRIVACY.md](PRIVACY.md).
+
 ## Keys
 
 | Key | Fingerprint (`espsecure digest-sbv2-public-key`) |
