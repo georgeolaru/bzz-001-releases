@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install firmware on a BZZ-001</title>
+<meta name="description" content="Put the official firmware, or your own, on a BZZ-001 from the browser, over USB-C.">
+<style>
+  :root {
+    --ink: #1d1b19; --muted: #5f5a54; --line: #e4ded6; --paper: #fbf8f4; --card: #ffffff;
+    --accent: #2f5d50; --accent-ink: #ffffff; --warn: #8a4b12; --warn-bg: #fbf0e3; --ok: #2f5d50;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #ece7e1; --muted: #a8a19a; --line: #3a3633; --paper: #1a1816; --card: #22201e;
+            --accent: #7fb8a6; --accent-ink: #10201b; --warn: #f0b77a; --warn-bg: #3a2a1a; --ok: #7fb8a6; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.2rem; margin: 0 0 .25rem; }
+  p { margin: .5rem 0; }
+  .lead { color: var(--muted); margin-bottom: 2rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem; margin: 1.25rem 0; }
+  ol { padding-left: 1.3rem; margin: .5rem 0; }
+  li { margin: .3rem 0; }
+  .muted { color: var(--muted); font-size: .95rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin-top: 1rem; }
+  .status { font-size: .95rem; }
+  .status.ok { color: var(--ok); }
+  .notice { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: .75rem 1rem; margin: 0 0 1rem; }
+  code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--line) 55%, transparent);
+         padding: .05em .3em; border-radius: 4px; }
+  button, .file { font: inherit; font-weight: 600; border-radius: 10px; padding: .6rem 1.1rem; cursor: pointer;
+                  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+  button[disabled] { opacity: .45; cursor: not-allowed; }
+  .file { background: transparent; color: var(--accent); }
+  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  details { margin-top: 1rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .75rem 0 0; font-size: .95rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  footer { color: var(--muted); font-size: .9rem; margin-top: 2rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Install firmware on a BZZ-001</h1>
+  <p class="lead">Put the official firmware back, or install your own, from this page over USB-C. Nothing to install
+    on your computer. The videos and settings on the TV's card stay as they are.</p>
+
+  <p class="notice" id="no-serial" hidden>This page needs a browser that can talk to USB devices: Chrome or Edge, on a
+    computer (Windows, macOS, Linux or ChromeOS). Phones and Safari or Firefox can't do it.</p>
+
+  <section aria-labelledby="official-h">
+    <h2 id="official-h">The official firmware</h2>
+    <p>Brings the TV back to the firmware we publish. From then on it takes our updates by itself again.</p>
+    <ol>
+      <li>Connect the TV to this computer with a USB-C cable that carries data (not a charge-only cable).</li>
+      <li>Press <strong>Install</strong>, choose the port named <em>USB JTAG/serial debug unit</em>, and confirm.</li>
+      <li>Wait about a minute. The TV restarts with the new firmware.</li>
+    </ol>
+    <div class="row">
+      <esp-web-install-button id="official">
+        <button slot="activate" type="button">Install the official firmware</button>
+        <span slot="unsupported"></span>
+        <span slot="not-allowed"></span>
+      </esp-web-install-button>
+      <span class="status" id="official-status" role="status">Looking for the newest release…</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="own-h">
+    <h2 id="own-h">Your own firmware</h2>
+    <p>Choose the file your build made: <code>petru_tv.bin</code> (the app alone) or a whole-flash image from
+      <code>idf.py merge-bin</code>. The TV trusts the key your build is signed with from then on, so your next
+      builds can go over Wi-Fi with <code>tools/dev.py ota</code>, and ours no longer arrive until you install the
+      official firmware again.</p>
+    <div class="row">
+      <label class="file">Choose a .bin file<input type="file" id="own-file" accept=".bin,application/octet-stream"></label>
+      <esp-web-install-button id="own">
+        <button slot="activate" type="button" id="own-button" disabled>Install this file</button>
+        <span slot="unsupported"></span>
+        <span slot="not-allowed"></span>
+      </esp-web-install-button>
+    </div>
+    <p class="status" id="own-status" role="status"></p>
+    <dl id="own-facts" hidden></dl>
+  </section>
+
+  <section aria-labelledby="help-h">
+    <h2 id="help-h">If the TV doesn't show up</h2>
+    <p>Usually the computer finds the TV by itself, even when its screen is dark. Try another cable or another port
+      first. If the firmware on it crashes at start, put it into its loader by hand:</p>
+    <ol>
+      <li>Take the rear cover off (4 screws, T10). The battery stays connected; prop the cover open behind the case.</li>
+      <li>Bend two paperclips into an L: 10 mm up, the arm out of the rear opening.</li>
+      <li>Hold <strong>BOOT</strong> with one, tap <strong>RESET</strong> with the other, then let go of BOOT. Both
+        buttons are on the underside of the main board.</li>
+      <li>Install from this page as above, then tap RESET once more.</li>
+    </ol>
+    <details>
+      <summary>What gets written</summary>
+      <p class="muted">The official firmware: the bootloader at <code>0x0</code>, the partition table at
+        <code>0x8000</code>, the app at <code>0x10000</code> and an empty update record at <code>0x610000</code>, so the
+        TV starts that app. Your own app file: the app at <code>0x10000</code> and the empty update record. A
+        whole-flash image: from <code>0x0</code>, as it is. Nothing is erased beyond that; the card isn't touched.</p>
+    </details>
+  </section>
+
+  <footer>
+    <p>Firmware licensed GPL-3.0. Releases, their signatures and the public keys:
+      <a href="https://github.com/georgeolaru/bzz-001-releases">github.com/georgeolaru/bzz-001-releases</a>.
+      Installer: <a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a> (Apache-2.0), served from this site.</p>
+  </footer>
+</main>
+
+<script type="module">
+  import "./vendor/esp-web-tools/install-button.js";
+
+  const $ = (id) => document.getElementById(id);
+  if (!("serial" in navigator)) $("no-serial").hidden = false;
+
+  // ---- The official firmware: firmware/latest.json names the newest release's manifest.
+  const officialButton = $("official").querySelector("button");
+  officialButton.disabled = true;
+  fetch("firmware/latest.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((latest) => {
+      $("official").manifest = new URL(latest.manifest, new URL("firmware/", location.href)).href;
+      officialButton.disabled = false;
+      $("official-status").textContent = `Release ${latest.release} (${latest.version}), ${latest.date}`;
+      $("official-status").classList.add("ok");
+    })
+    .catch(() => {
+      $("official-status").textContent = "No official release is published yet.";
+    });
+
+  // ---- Your own firmware: what the file is decides where it goes.
+  const APP_OFFSET = 0x10000, APP_SLOT = 0x300000, OTADATA = 0x610000, OTADATA_SIZE = 0x2000;
+  const ESP32S3 = 9; // esp_image_header_t.chip_id
+  let urls = [];
+
+  function text(bytes, from, len) {
+    const s = bytes.subarray(from, from + len);
+    const end = s.indexOf(0);
+    return new TextDecoder().decode(end < 0 ? s : s.subarray(0, end));
+  }
+
+  function describe(bytes) {
+    const u32 = (o) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(o, true);
+    const u16 = (o) => new DataView(bytes.buffer, bytes.byteOffset).getUint16(o, true);
+    if (bytes.length < 0x100 || bytes[0] !== 0xe9) return { error: "This isn't an ESP32 firmware image." };
+    if (u16(12) !== ESP32S3) return { error: "This image is built for another chip, not the ESP32-S3." };
+    if (bytes.length > 0x8002 && bytes[0x8000] === 0xaa && bytes[0x8001] === 0x50) {
+      return { kind: "whole", label: "A whole-flash image (bootloader, partition table, app)" };
+    }
+    if (u32(32) === 0xabcd5432) {
+      if (bytes.length > APP_SLOT) return { error: `The app is ${bytes.length} bytes; an app slot holds ${APP_SLOT}.` };
+      return { kind: "app", label: "An app image", project: text(bytes, 80, 32), version: text(bytes, 48, 32) };
+    }
+    return { error: "This looks like a bootloader alone, not an app or a whole-flash image." };
+  }
+
+  $("own-file").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    const button = $("own-button");
+    button.disabled = true;
+    $("own-facts").hidden = true;
+    urls.forEach(URL.revokeObjectURL);
+    urls = [];
+    if (!file) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const what = describe(bytes);
+    if (what.error) {
+      $("own-status").textContent = `${file.name}: ${what.error}`;
+      return;
+    }
+    const url = (blob) => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
+    const parts = what.kind === "whole"
+      ? [{ path: url(file), offset: 0 }]
+      : [{ path: url(file), offset: APP_OFFSET },
+         { path: url(new Blob([new Uint8Array(OTADATA_SIZE).fill(0xff)])), offset: OTADATA }];
+    const manifest = {
+      name: what.project || file.name,
+      version: what.version || "",
+      new_install_prompt_erase: false,
+      new_install_improv_wait_time: 0,
+      builds: [{ chipFamily: "ESP32-S3", parts }],
+    };
+    $("own").manifest = url(new Blob([JSON.stringify(manifest)], { type: "application/json" }));
+    const facts = [["File", `${file.name}, ${bytes.length.toLocaleString("en")} bytes`], ["What it is", what.label]];
+    if (what.version) facts.push(["Version", `${what.project} ${what.version}`]);
+    facts.push(["Written at", what.kind === "whole" ? "0x0" : "0x10000, and an empty update record at 0x610000"]);
+    $("own-facts").replaceChildren(...facts.flatMap(([k, v]) => {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      return [dt, dd];
+    }));
+    $("own-facts").hidden = false;
+    $("own-status").textContent = "Ready: connect the TV and press Install this file.";
+    button.disabled = !("serial" in navigator);
+  });
+</script>
+</body>
+</html>
